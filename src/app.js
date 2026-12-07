@@ -31,11 +31,24 @@ const app = express();
 
 app.set('trust proxy', 1);
 
-const getAllowedOrigins = () =>
-  (process.env.CLIENT_URL || 'http://localhost:5173')
+const DEFAULT_ALLOWED_ORIGINS = [
+  'http://localhost:5173',
+  'https://learning-management-lms.netlify.app',
+];
+
+const normalizeOrigin = (value = '') =>
+  value
+    .trim()
+    .replace(/^['"]|['"]$/g, '')
+    .replace(/\/+$/, '');
+
+const getAllowedOrigins = () => {
+  const configured = (process.env.CLIENT_URL || '')
     .split(',')
-    .map((o) => o.trim().replace(/\/+$/, ''))
+    .map(normalizeOrigin)
     .filter(Boolean);
+  return Array.from(new Set([...DEFAULT_ALLOWED_ORIGINS, ...configured]));
+};
 
 app.use(
   helmet({
@@ -46,7 +59,7 @@ app.use(
 app.use(
   cors({
     origin: (origin, callback) => {
-      const normalizedOrigin = origin ? origin.replace(/\/+$/, '') : origin;
+      const normalizedOrigin = origin ? normalizeOrigin(origin) : origin;
       if (!normalizedOrigin || getAllowedOrigins().includes(normalizedOrigin)) {
         return callback(null, true);
       }
@@ -67,6 +80,15 @@ app.use(mongoSanitize);
 
 // Static serving for local fallback uploads
 app.use('/uploads', express.static(path.join(__dirname, '..', 'uploads')));
+
+app.get('/', (_req, res) => {
+  res.json({
+    success: true,
+    status: 'ok',
+    service: 'LearnForge LMS API',
+    health: '/api/health',
+  });
+});
 
 app.get('/api/health', (_req, res) => {
   res.json({

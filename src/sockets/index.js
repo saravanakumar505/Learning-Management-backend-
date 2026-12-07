@@ -3,11 +3,25 @@ const { verifyAccessToken } = require('../utils/jwt');
 
 let ioInstance = null;
 
+const DEFAULT_ALLOWED_ORIGINS = [
+  'http://localhost:5173',
+  'https://learning-management-lms.netlify.app',
+];
+
+const normalizeOrigin = (value = '') =>
+  value
+    .trim()
+    .replace(/^['"]|['"]$/g, '')
+    .replace(/\/+$/, '');
+
 const initSocket = (httpServer) => {
-  const allowedOrigins = (process.env.CLIENT_URL || 'http://localhost:5173')
+  const configuredOrigins = (process.env.CLIENT_URL || '')
     .split(',')
-    .map((o) => o.trim().replace(/\/+$/, ''))
+    .map(normalizeOrigin)
     .filter(Boolean);
+  const allowedOrigins = Array.from(
+    new Set([...DEFAULT_ALLOWED_ORIGINS, ...configuredOrigins])
+  );
 
   ioInstance = new Server(httpServer, {
     cors: {
