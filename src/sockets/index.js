@@ -6,7 +6,8 @@ let ioInstance = null;
 const initSocket = (httpServer) => {
   const allowedOrigins = (process.env.CLIENT_URL || 'http://localhost:5173')
     .split(',')
-    .map((o) => o.trim());
+    .map((o) => o.trim().replace(/\/+$/, ''))
+    .filter(Boolean);
 
   ioInstance = new Server(httpServer, {
     cors: {

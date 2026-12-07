@@ -1,4 +1,4 @@
-require('dotenv').config();
+const path = require('path');
 const User = require('../models/User');
 const Category = require('../models/Category');
 const Course = require('../models/Course');
@@ -47,10 +47,12 @@ const SAMPLE_VIDEOS = [
 ];
 
 const seedDatabase = async () => {
+  const platformName = process.env.PLATFORM_NAME || 'LearnForge';
+
   await PlatformSetting.findOneAndUpdate(
     { key: 'default' },
     {
-      platformName: 'LearnForge',
+      platformName,
       supportEmail: 'support@learnforge.edu',
       allowTrainerApplications: true,
       requireCourseApproval: true,
@@ -918,7 +920,7 @@ const seedDatabase = async () => {
     courseTitle: mernCourse.title,
     trainerName: trainer1.name,
     completionDate: new Date(Date.now() - 3 * 86400000),
-    platformName: 'LearnForge',
+    platformName,
     status: 'approved',
     requestedAt: new Date(Date.now() - 3 * 86400000),
     approvedBy: admin._id,
@@ -1042,6 +1044,7 @@ const seedIfEmpty = async () => {
 };
 
 if (require.main === module) {
+  require('dotenv').config({ path: path.join(__dirname, '..', '..', '.env') });
   (async () => {
     try {
       await connectDB();
@@ -1066,6 +1069,7 @@ if (require.main === module) {
             Certificate.deleteMany({}),
             Notification.deleteMany({}),
             Payment.deleteMany({}),
+            PlatformSetting.deleteMany({}),
           ]);
         }
         await seedDatabase();

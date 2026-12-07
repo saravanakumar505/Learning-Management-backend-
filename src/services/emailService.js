@@ -5,8 +5,16 @@ const {
   genericNoticeTemplate,
 } = require('../templates/emailTemplates');
 
+const getPlatformName = () => process.env.PLATFORM_NAME || 'LearnForge';
+
+const getPrimaryClientUrl = () =>
+  (process.env.CLIENT_URL || 'http://localhost:5173')
+    .split(',')[0]
+    .trim()
+    .replace(/\/+$/, '');
+
 const fromAddress = () =>
-  process.env.EMAIL_FROM || 'LearnForge LMS <noreply@learnforge.edu>';
+  process.env.EMAIL_FROM || `${getPlatformName()} LMS <noreply@learnforge.edu>`;
 
 const sendEmail = async ({ to, subject, html }) => {
   try {
@@ -23,32 +31,32 @@ const sendEmail = async ({ to, subject, html }) => {
 };
 
 const sendVerificationEmail = async (user, token) => {
-  const clientUrl = process.env.CLIENT_URL || 'http://localhost:5173';
+  const clientUrl = getPrimaryClientUrl();
   const verifyUrl = `${clientUrl}/verify-email?token=${token}`;
   await sendEmail({
     to: user.email,
-    subject: 'Verify your LearnForge email',
+    subject: `Verify your ${getPlatformName()} email`,
     html: verificationEmailTemplate(user.name, verifyUrl),
   });
 };
 
 const sendPasswordResetEmail = async (user, token) => {
-  const clientUrl = process.env.CLIENT_URL || 'http://localhost:5173';
+  const clientUrl = getPrimaryClientUrl();
   const resetUrl = `${clientUrl}/reset-password?token=${token}`;
   await sendEmail({
     to: user.email,
-    subject: 'Reset your LearnForge password',
+    subject: `Reset your ${getPlatformName()} password`,
     html: passwordResetTemplate(user.name, resetUrl),
   });
 };
 
 const sendNotificationEmail = async ({ to, name, title, message, link }) => {
-  const clientUrl = process.env.CLIENT_URL || 'http://localhost:5173';
+  const clientUrl = getPrimaryClientUrl();
   const fullLink = link ? `${clientUrl}${link}` : '';
   await sendEmail({
     to,
-    subject: `${title} - LearnForge`,
-    html: genericNoticeTemplate(name, title, message, fullLink, 'Open in LearnForge'),
+    subject: `${title} - ${getPlatformName()}`,
+    html: genericNoticeTemplate(name, title, message, fullLink, `Open in ${getPlatformName()}`),
   });
 };
 

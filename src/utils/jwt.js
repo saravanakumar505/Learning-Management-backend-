@@ -25,12 +25,15 @@ const generateRefreshToken = (user) => {
 const verifyAccessToken = (token) => jwt.verify(token, getAccessSecret());
 const verifyRefreshToken = (token) => jwt.verify(token, getRefreshSecret());
 
-const getRefreshCookieOptions = () => {
-  const isProd = process.env.NODE_ENV === 'production';
+const getRefreshCookieOptions = (req) => {
+  const isHttps =
+    Boolean(req?.secure) || req?.headers?.['x-forwarded-proto'] === 'https';
+  const useSecureCrossSite =
+    process.env.NODE_ENV === 'production' && (req ? isHttps : true);
   return {
     httpOnly: true,
-    secure: isProd,
-    sameSite: isProd ? 'none' : 'lax',
+    secure: useSecureCrossSite,
+    sameSite: useSecureCrossSite ? 'none' : 'lax',
     maxAge: 7 * 24 * 60 * 60 * 1000,
     path: '/',
   };

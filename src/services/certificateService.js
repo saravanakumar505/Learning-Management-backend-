@@ -326,7 +326,10 @@ const streamCertificatePDF = (certificate, res, { inline = false } = {}) => {
     });
 
   // Verification footer
-  const clientUrl = process.env.CLIENT_URL || 'http://localhost:5173';
+  const clientUrl = (process.env.CLIENT_URL || 'http://localhost:5173')
+    .split(',')[0]
+    .trim()
+    .replace(/\/+$/, '');
   const verifyUrl = `${clientUrl}/verify-certificate/${certificate.certificateId}`;
 
   doc

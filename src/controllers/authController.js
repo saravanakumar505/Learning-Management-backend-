@@ -75,7 +75,7 @@ const register = asyncHandler(async (req, res) => {
     );
   }
 
-  res.cookie('refreshToken', refreshToken, getRefreshCookieOptions());
+  res.cookie('refreshToken', refreshToken, getRefreshCookieOptions(req));
 
   res.status(201).json(
     new ApiResponse(
@@ -115,7 +115,7 @@ const login = asyncHandler(async (req, res) => {
   user.lastLoginAt = new Date();
   await user.save({ validateBeforeSave: false });
 
-  res.cookie('refreshToken', refreshToken, getRefreshCookieOptions());
+  res.cookie('refreshToken', refreshToken, getRefreshCookieOptions(req));
 
   res.json(
     new ApiResponse(
@@ -153,7 +153,7 @@ const refresh = asyncHandler(async (req, res) => {
   user.refreshTokenHash = hashToken(newRefreshToken);
   await user.save({ validateBeforeSave: false });
 
-  res.cookie('refreshToken', newRefreshToken, getRefreshCookieOptions());
+  res.cookie('refreshToken', newRefreshToken, getRefreshCookieOptions(req));
 
   res.json(
     new ApiResponse(
@@ -169,7 +169,7 @@ const logout = asyncHandler(async (req, res) => {
     await User.findByIdAndUpdate(req.user._id, { $unset: { refreshTokenHash: 1 } });
   }
   res.clearCookie('refreshToken', {
-    ...getRefreshCookieOptions(),
+    ...getRefreshCookieOptions(req),
     maxAge: 0,
   });
   res.json(new ApiResponse(200, null, 'Logged out successfully.'));

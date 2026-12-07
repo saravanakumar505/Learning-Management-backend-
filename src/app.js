@@ -8,6 +8,7 @@ const path = require('path');
 const mongoSanitize = require('./middleware/sanitize');
 const { apiLimiter } = require('./middleware/rateLimiter');
 const { notFound, errorHandler } = require('./middleware/errorHandler');
+const ApiError = require('./utils/ApiError');
 
 const authRoutes = require('./routes/authRoutes');
 const categoryRoutes = require('./routes/categoryRoutes');
@@ -30,9 +31,11 @@ const app = express();
 
 app.set('trust proxy', 1);
 
-const allowedOrigins = (process.env.CLIENT_URL || 'http://localhost:5173')
-  .split(',')
-  .map((o) => o.trim());
+const getAllowedOrigins = () =>
+  (process.env.CLIENT_URL || 'http://localhost:5173')
+    .split(',')
+    .map((o) => o.trim().replace(/\/+$/, ''))
+    .filter(Boolean);
 
 app.use(
   helmet({
@@ -43,17 +46,18 @@ app.use(
 app.use(
   cors({
     origin: (origin, callback) => {
-      if (!origin || allowedOrigins.includes(origin)) {
+      const normalizedOrigin = origin ? origin.replace(/\/+$/, '') : origin;
+      if (!normalizedOrigin || getAllowedOrigins().includes(normalizedOrigin)) {
         return callback(null, true);
       }
-      callback(new Error('Not allowed by CORS'));
+      callback(new ApiError(403, 'Not allowed by CORS'));
     },
     credentials: true,
   })
 );
 
 if (process.env.NODE_ENV !== 'test') {
-  app.use(morgan('dev'));
+  app.use(morgan(process.env.NODE_ENV === 'production' ? 'combined' : 'dev'));
 }
 
 app.use(express.json({ limit: '5mb' }));
